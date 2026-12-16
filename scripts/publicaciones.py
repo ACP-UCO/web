@@ -178,7 +178,9 @@ def normalizar_ads(m):
         "num_autores": m.get("author_count") or len(autores),
         "revista": revista,
         "anio": int(anio) if anio and anio.isdigit() else None,
-        "doi": (m.get("doi") or [None])[0],
+        # ADS añade a veces el DOI de arXiv (10.48550/...); se prefiere el de la revista
+        "doi": next((d for d in m.get("doi") or [] if not d.startswith("10.48550/")),
+                    (m.get("doi") or [None])[0]),
         "arxiv": arxiv,
         "tipo": TIPOS_ADS.get(m.get("doctype"), "note"),
         "citas": m.get("citation_count"),
@@ -228,6 +230,22 @@ def claves(t):
     return res
 
 
+def _doi(t):
+    d = (t.get("doi") or "").lower().strip()
+    return "" if d.startswith("10.48550/") else d   # el DOI de arXiv no cuenta
+
+
+def _arxiv(t):
+    return (t.get("arxiv") or "").lower().removeprefix("arxiv:")
+
+
+def compatibles(a, b):
+    """Dos trabajos con DOI o arXiv distintos nunca son el mismo, aunque coincida
+    el título (p. ej. las partes I, II y III de una serie cuyo título aparece
+    recortado en alguna fuente)."""
+    return all(not (x(a) and x(b)) or x(a) == x(b) for x in (_doi, _arxiv))
+
+
 def fusionar(grupo):
     """Une varias versiones del mismo trabajo, campo a campo, empezando por la
     fuente preferida."""
@@ -254,12 +272,17 @@ class Catalogo:
         t = {**t, "miembros": [miembro]}
         ks = claves(t)
         iguales = {self.indice[k] for k in ks if k in self.indice}
+        iguales = {n for n in iguales if compatibles(t, self.trabajos[n])}
         grupo = [t] + [self.trabajos.pop(n) for n in iguales]
         nuevo = fusionar(grupo)
         n, self.siguiente = self.siguiente, self.siguiente + 1
         self.trabajos[n] = nuevo
-        for k in {k for g in grupo for k in claves(g)}:
-            self.indice[k] = n
+        # Las claves de los trabajos fusionados pasan al nuevo
+        for k, v in self.indice.items():
+            if v in iguales:
+                self.indice[k] = n
+        for k in claves(t) + claves(nuevo):
+            self.indice.setdefault(k, n)
         return not iguales
 
 
