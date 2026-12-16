@@ -14,8 +14,14 @@
   resumen: |
     Galaxias, simulaciones cosmológicas y el universo observado.
   lineas:
-    - Astrofísica y Cosmología
-    
+    - Formación y evolución galáctica:
+        - Simulaciones hidrodinámicas cosmológicas a gran escala
+        - Universo de bajo brillo superficial
+        - Técnicas de procesamiento de datos astronómicos ultraprofundos
+        - Dinámica galáctica, barras estelares y evolución secular
+        - Influencia del entorno cosmológico en la evolución galáctica
+        - Formación y evolución de la estructura de las galaxias
+
 - titulo: Cosmología
   icono: cosmologia
   resumen: |
